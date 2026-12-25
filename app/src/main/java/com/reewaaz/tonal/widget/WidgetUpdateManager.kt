@@ -372,7 +372,22 @@ object WidgetUpdateManager {
             context, 0, callbackIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
         )
-        val extras = Bundle().apply { putString("tonal.configId", config.id) }
+        val extras = Bundle().apply {
+            putString("tonal.configId", config.id)
+            // Give the launcher a pixel-accurate preview of this exact style/content for its prompt.
+            runCatching {
+                val previewBitmap = WidgetRenderer.renderPreview(
+                    context = context,
+                    config = config,
+                    scheme = WidgetRenderer.homeScheme(context),
+                    data = WidgetRenderer.previewData(config),
+                    scale = 1.5f,
+                )
+                val previewViews = RemoteViews(context.packageName, R.layout.widget_pin_preview)
+                previewViews.setImageViewBitmap(R.id.pin_preview_image, previewBitmap)
+                putParcelable(AppWidgetManager.EXTRA_APPWIDGET_PREVIEW, previewViews)
+            }
+        }
         val requested = runCatching {
             manager.requestPinAppWidget(WidgetSpecs.componentName(context, type), extras, successCallback)
         }.getOrDefault(false)

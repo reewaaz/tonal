@@ -643,11 +643,11 @@ private fun CountdownFields(draft: WidgetConfig, scheme: ColorScheme, onChange: 
 
 @Composable
 private fun HydrationFields(draft: WidgetConfig, scheme: ColorScheme, onChange: (WidgetConfig) -> Unit) {
-    FieldLabel("Label")
+    FieldLabel("Name in Tonal")
     TonalTextField(
         value = draft.title,
         onValueChange = { onChange(draft.copy(title = it)) },
-        label = "What are you tracking?",
+        label = "Widget name",
         placeholder = "Hydration",
         maxLength = 20,
     )
@@ -658,7 +658,7 @@ private fun HydrationFields(draft: WidgetConfig, scheme: ColorScheme, onChange: 
         onSelect = { value -> value.toIntOrNull()?.let { onChange(draft.copy(goal = it)) } },
     )
     Text(
-        "On your home screen, tap the tile to add a glass and tap the reset chip to start the day over. The count resets automatically at midnight.",
+        "The name is shown in Tonal's lists; the widget itself keeps its friendly “Tap to add a glass” prompt. On your home screen, tap the tile to add a glass and tap the reset chip to start the day over. The count resets automatically at midnight.",
         style = MaterialTheme.typography.bodySmall,
         color = scheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 10.dp, start = 4.dp, end = 4.dp),

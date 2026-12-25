@@ -72,7 +72,7 @@ class WidgetLogicTest {
         assertFalse(UpdateChecker.isNewer("1.0.0", "1.0.0"))
         assertFalse(UpdateChecker.isNewer("1.0", "1.0.0"))
         assertFalse(UpdateChecker.isNewer("1.0.0", "1.0.1"))
-        assertEquals("1.0.0", UpdateChecker.installedVersion())
+        assertEquals(BuildConfig.VERSION_NAME.substringBefore("-"), UpdateChecker.installedVersion())
     }
 
     // ----------------------------------------------------------- storage
@@ -110,6 +110,20 @@ class WidgetLogicTest {
         assertFalse(auto.keepInLibrary)
         assertEquals("A little note", auto.title)
 
+        // A newer pin request for the same type replaces an older queued one.
+        val first = WidgetStore.saveConfig(
+            context,
+            WidgetDefaults.create(WidgetType.DAILY_NOTE, ToneStyle.NIGHT, fromBuiltIn = false).copy(title = "First choice"),
+        )
+        val second = WidgetStore.saveConfig(
+            context,
+            WidgetDefaults.create(WidgetType.DAILY_NOTE, ToneStyle.VIVID, fromBuiltIn = false).copy(title = "Second choice"),
+        )
+        WidgetStore.enqueuePendingPin(context, WidgetType.DAILY_NOTE, "old-token", first.id)
+        WidgetStore.enqueuePendingPin(context, WidgetType.DAILY_NOTE, "new-token", second.id)
+        val replaced = WidgetStore.bindNewWidget(context, 503, WidgetType.DAILY_NOTE)
+        assertEquals(second.id, replaced.id)
+
         // A pending pin that is cancelled must not bind later.
         WidgetStore.enqueuePendingPin(context, WidgetType.COUNTDOWN, "token-2", preset.id)
         WidgetStore.cancelPendingPin(context, WidgetType.COUNTDOWN, "token-2", success = false)
@@ -117,6 +131,23 @@ class WidgetLogicTest {
         assertEquals(WidgetType.COUNTDOWN, autoCountdown.type)
         assertFalse(autoCountdown.keepInLibrary)
         assertEquals(WidgetDefaults.nextNewYear().toString(), autoCountdown.targetDate)
+
+        // Launchers don't always tell apps about a declined pin. Old entries expire after 2 minutes
+        // instead of capturing a later launcher-added widget of the same type.
+        val stale = org.json.JSONObject().put(
+            WidgetType.CLOCK_SPLIT.id,
+            org.json.JSONArray().put(
+                org.json.JSONObject()
+                    .put("token", "stale")
+                    .put("configId", preset.id)
+                    .put("createdAt", System.currentTimeMillis() - 10 * 60 * 1000L)
+            ),
+        )
+        context.getSharedPreferences("tonal_store", Context.MODE_PRIVATE).edit()
+            .putString("pending_pins", stale.toString()).commit()
+        val autoSplit = WidgetStore.bindNewWidget(context, 504, WidgetType.CLOCK_SPLIT)
+        assertEquals(WidgetType.CLOCK_SPLIT, autoSplit.type)
+        assertNotEquals(preset.id, autoSplit.id)
     }
 
     @Test

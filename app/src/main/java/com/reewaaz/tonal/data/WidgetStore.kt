@@ -158,11 +158,22 @@ object WidgetStore {
 
     // ----------------------------------------------------------- pending pins
 
+    /**
+     * Queues [configId] for the next widget of this type created by the launcher's pin prompt.
+     * A newer request replaces any earlier one for the same type, and entries expire after two
+     * minutes: launchers neither guarantee callback order nor notify the app when the user
+     * declines a pin, so an old request must never capture a later, unrelated widget.
+     */
     @Synchronized
     fun enqueuePendingPin(context: Context, type: WidgetType, token: String, configId: String) {
         val root = pendingRoot(context)
-        val queue = root.optJSONArray(type.id) ?: JSONArray()
-        queue.put(JSONObject().put("token", token).put("configId", configId))
+        val queue = JSONArray()
+        queue.put(
+            JSONObject()
+                .put("token", token)
+                .put("configId", configId)
+                .put("createdAt", System.currentTimeMillis())
+        )
         root.put(type.id, queue)
         prefs(context).edit().putString(KEY_PENDING, root.toString()).apply()
     }
@@ -171,14 +182,25 @@ object WidgetStore {
         val root = pendingRoot(context)
         val queue = root.optJSONArray(typeId) ?: return null
         if (queue.length() == 0) return null
-        val first = queue.optJSONObject(0) ?: return null
-        val configId = first.optString("configId")
+        val now = System.currentTimeMillis()
+        var result: String? = null
         val rest = JSONArray()
-        for (i in 1 until queue.length()) queue.optJSONObject(i)?.let { rest.put(it) }
+        for (i in 0 until queue.length()) {
+            val item = queue.optJSONObject(i) ?: continue
+            val createdAt = item.optLong("createdAt", 0L)
+            val stale = now - createdAt > PENDING_PIN_TTL_MS
+            if (result == null && !stale) {
+                result = item.optString("configId")
+            } else if (!stale) {
+                rest.put(item)
+            }
+        }
         if (rest.length() == 0) root.remove(typeId) else root.put(typeId, rest)
         prefs(context).edit().putString(KEY_PENDING, root.toString()).apply()
-        return configId
+        return result
     }
+
+    private const val PENDING_PIN_TTL_MS = 2 * 60 * 1000L
 
     /** Called by the pin-result receiver. A cancelled pin drops its waiting entry. */
     @Synchronized
