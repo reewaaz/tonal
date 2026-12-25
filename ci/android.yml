@@ -1,0 +1,137 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test, lint & build APK
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      signed: ${{ steps.signing.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: version
+        run: |
+          VERSION=$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          CODE=$(grep -m1 'versionCode = ' app/build.gradle.kts | sed -E 's/[^0-9]*([0-9]+).*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Tonal $VERSION (versionCode $CODE)"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Decode release keystore
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.TONAL_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/tonal-release.jks"
+            echo "TONAL_KEYSTORE=$RUNNER_TEMP/tonal-release.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release signing key loaded."
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "No TONAL_KEYSTORE_BASE64 secret; release APK will use the debug key (fine for PR checks, not published)."
+          fi
+
+      - name: Test, lint and build
+        env:
+          TONAL_KEYSTORE_PASSWORD: ${{ secrets.TONAL_KEYSTORE_PASSWORD }}
+          TONAL_KEY_ALIAS: ${{ secrets.TONAL_KEY_ALIAS }}
+          TONAL_KEY_PASSWORD: ${{ secrets.TONAL_KEY_PASSWORD }}
+        run: ./gradlew testDebugUnitTest lintDebug assembleRelease --stacktrace
+
+      - name: Stage APK artifact
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "tonal-${{ steps.version.outputs.version }}.apk"
+          ls -lh "tonal-${{ steps.version.outputs.version }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tonal-apk
+          path: tonal-*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tonal-apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${{ needs.build.outputs.version }}"
+          TAG="v$VERSION"
+          APK="tonal-$VERSION.apk"
+          NOTES="release-notes/$TAG.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES="$RUNNER_TEMP/notes.md"
+            printf 'Tonal %s\n\nBuilt automatically from %s.\n' "$VERSION" "${GITHUB_SHA::7}" > "$NOTES"
+          fi
+          SHA=$(sha256sum "$APK" | cut -d ' ' -f 1)
+          SIZE=$(stat -c%s "$APK")
+          {
+            cat "$NOTES"
+            printf '\n\n---\nAPK: `%s`  \nSize: %s bytes  \nSHA-256: `%s`  \nBuilt from commit %s.\n' "$APK" "$SIZE" "$SHA" "${GITHUB_SHA::7}"
+          } > "$RUNNER_TEMP/release-body.md"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists — uploading the fresh APK and notes."
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-body.md" --latest
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Tonal $VERSION" \
+              --notes-file "$RUNNER_TEMP/release-body.md" \
+              --latest
+          fi

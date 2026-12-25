@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <!-- Two single-line TextClocks keep hours and minutes stacked; offsets scale in code. -->
+    <TextClock
+        android:id="@+id/clock_hours"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:fontFamily="@font/figtree_extrabold"
+        android:format12Hour="hh"
+        android:format24Hour="HH"
+        android:gravity="top|start"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.03"
+        android:singleLine="true"
+        android:textColor="#FFFFFF"
+        android:textSize="44dp"
+        tools:ignore="SpUsage" />
+
+    <TextClock
+        android:id="@+id/clock_minutes"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:fontFamily="@font/figtree_extrabold"
+        android:format12Hour="mm"
+        android:format24Hour="mm"
+        android:gravity="top|start"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.03"
+        android:singleLine="true"
+        android:textColor="#FFFFFF"
+        android:textSize="44dp"
+        tools:ignore="SpUsage" />
+</FrameLayout>

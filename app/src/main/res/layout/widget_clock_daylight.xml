@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@android:color/transparent">
+
+    <ImageView
+        android:id="@+id/widget_image"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <!--
+      Time digits are native TextClocks. Padding and text size are applied at render time
+      (setViewPadding + setTextViewTextSize) so the digits scale with the widget exactly like
+      the canvas-painted date bloom behind them.
+    -->
+    <TextClock
+        android:id="@+id/clock_time"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:fontFamily="@font/figtree_extrabold"
+        android:format12Hour="h:mm"
+        android:format24Hour="HH:mm"
+        android:gravity="top|start"
+        android:includeFontPadding="false"
+        android:letterSpacing="-0.04"
+        android:singleLine="true"
+        android:textColor="#FFFFFF"
+        android:textSize="70dp"
+        tools:ignore="SpUsage" />
+</FrameLayout>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Tonal</string>
+    <string name="app_tagline">Material 3 widgets, made yours.</string>
+    <string name="widget_desc_clock_daylight">A bold live Material 3 clock with today’s date.</string>
+    <string name="widget_desc_clock_split">Stacked hours and minutes on a square Material 3 tile.</string>
+    <string name="widget_desc_battery_bloom">A playful Material 3 battery ring.</string>
+    <string name="widget_desc_weather_now">Today’s sky and temperature for a city you choose.</string>
+    <string name="widget_desc_month_grid">A Material 3 month calendar with today highlighted.</string>
+    <string name="widget_desc_hydration">Tap to log a glass of water on a Material 3 tile.</string>
+    <string name="widget_desc_daily_quote">A pocket-sized Material 3 quote card. Tap to shuffle.</string>
+    <string name="widget_desc_daily_note">A handwritten-style Material 3 note card. Tap to edit.</string>
+    <string name="widget_desc_countdown">Big days until the date that matters, in Material 3 style.</string>
+    <string name="widget_label_clock_daylight">Daylight Clock</string>
+    <string name="widget_label_clock_split">Split Clock</string>
+    <string name="widget_label_battery_bloom">Battery Bloom</string>
+    <string name="widget_label_weather_now">Weather Now</string>
+    <string name="widget_label_month_grid">Month Grid</string>
+    <string name="widget_label_hydration">Sip Counter</string>
+    <string name="widget_label_daily_quote">Daily Quote</string>
+    <string name="widget_label_daily_note">Daily Note</string>
+    <string name="widget_label_countdown">Countdown</string>
+</resources>
