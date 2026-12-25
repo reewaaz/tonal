@@ -73,8 +73,15 @@ Built from commit $commit.
 $bodyFile = Join-Path $stage "release-body.md"
 [IO.File]::WriteAllText($bodyFile, ($body.TrimEnd() + "`n" + $footer.TrimStart()), (New-Object Text.UTF8Encoding($false)))
 
+# Windows PowerShell 5.1 turns native stderr into terminating errors when ErrorActionPreference is
+# Stop, and `gh release view` prints "release not found" to stderr for a brand-new tag.
+$previousPreference = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
 gh release view $tag --repo $Repo *> $null
-if ($LASTEXITCODE -eq 0) {
+$releaseExists = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = $previousPreference
+
+if ($releaseExists) {
     Write-Host "Release $tag exists; replacing APK and notes."
     gh release upload $tag $stagedApk --repo $Repo --clobber
     if ($LASTEXITCODE -ne 0) { throw "gh release upload failed." }
